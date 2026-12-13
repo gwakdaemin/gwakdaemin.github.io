@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Promised Plumbing 타임시트</title>
+<meta name="claude:search" content="A mobile-first timesheet entry tool for a plumbing company. Workers add each job visit with date, start and end time and site address; regular and overtime hours are split automatically at 8 hours per day. A preview shows the entries laid out on the company's paper timesheet form, which can be saved as a PDF or image for submission.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef8);--mute:light-dark(#646878,#9a9fb5);--line:light-dark(#e3e5ee,#2a2d40);--acc:light-dark(#1d2bd8,#7d87ff);--accbg:light-dark(#e8eaff,#1c2150);--ot:light-dark(#c2410c,#fb923c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff;padding:18px 0 64px}
+header .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+header h1{font-size:32px;line-height:1.05;margin:4px 0 6px;font-weight:700}
+header p{margin:0;opacity:.85;font-size:15px}
+header button{background:rgba(255,255,255,.18);color:#fff;flex:none}
+.tot{margin-top:-48px;background:var(--card);border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.tot div{font-size:13px;color:var(--mute)}
+.tot b{display:block;font-size:28px;line-height:1.1;color:var(--ink);font-weight:700}
+.tot .o b{color:var(--ot)}.tot .t b{color:var(--acc)}
+.tabs{display:flex;gap:6px;margin:16px 0 8px;background:var(--card);padding:5px;border-radius:14px}
+.tabs button{flex:1;background:none;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
+</style>
+<header><div class="wrap">
+  <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
+  <button id="setBtn" aria-label="설정">설정</button>
+</div></header>
+<div class="wrap">
+  <div class="tot">
+    <div>정규<b id="tReg">0</b></div>
+    <div class="o">초과<b id="tOt">0</b></div>
+    <div class="t">합계<b id="tAll">0</b></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabList" aria-selected="true">입력</button>
+    <button role="tab" id="tabForm" aria-selected="false">양식 미리보기 · 저장</button>
+  </div>
+</div>
+
+<style>
+#list .day{margin:18px 0 6px;font-size:14px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
+.row{width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-weight:400;min-height:64px}
+.row .tm{font-weight:600;font-size:17px}
+.row .ad{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .hr{grid-row:1/3;grid-column:2;text-align:right;align-self:center;font-size:14px}
+.row .hr i{display:block;font-style:normal;color:var(--ot);font-size:13px}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));background:var(--acc);color:#fff;border-radius:999px;padding:0 28px;min-height:56px;font-size:17px;box-shadow:0 8px 24px rgba(29,43,216,.35);z-index:5}
+</style>
+<main class="wrap">
+<section id="vList">
+  <div class="tops"><button id="impBtn" class="imp">메모 붙여넣어 한 번에 입력</button><button id="clrBtn" class="clr">전체 지우기</button></div>
+  <div id="undo" hidden><span id="undoT"></span><button id="undoBtn">되돌리기</button></div>
+  <div id="list"></div>
+  <p class="note" id="sampleNote" hidden></p>
+</section>
+
+<style>
+#vForm{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.acts button{flex:1 1 140px}
+.pri{background:var(--acc);color:#fff}
+#prevBox{background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.12);position:relative}
+#paper{transform-origin:0 0;position:absolute;left:0;top:0}
+#msg{font-size:14px;color:var(--mute);min-height:20px;margin:8px 0}
+#imgOut img{width:100%;border-radius:6px;margin-top:8px}
+/* the paper form — fixed Letter size, always black on white */
+.pg{width:816px;height:1056px;background:#fff;color:#000;font-family:Arial,"Noto Sans KR",sans-serif;position:relative}
+.pg .t1{position:absolute;top:50px;width:100%;text-align:center;font-weight:700;font-size:17px}
+.pg .nm{position:absolute;top:86px;right:28px;font-size:14px}
+.pg .nm u{text-underline-offset:3px;padding:0 2px}
+.pg .tp{position:absolute;top:118px;left:0;width:100%;text-align:center;font-size:14px;padding-left:120px}
+.pg table{position:absolute;left:46px;top:150px;border-collapse:collapse;table-layout:fixed}
+.pg td,.pg th{border:1.5px solid #000;text-align:center;font-size:12.5px;height:32px;padding:0 3px;white-space:nowrap;overflow:hidden;font-weight:400}
+.pg th{height:52px;font-size:12px;line-height:1.25;white-space:normal}
+.pg .tt{top:auto;left:auto;right:28px}
+.pg .sg{position:absolute;right:28px;font-size:14px;display:flex;align-items:flex-end;gap:6px}
+.pg .sg span{display:block;width:250px;border-bottom:1.5px solid #000;height:46px;position:relative}
+.pg .sg img{position:absolute;left:10px;bottom:2px;height:52px;max-width:230px;object-fit:contain}
+#paperX{position:fixed;left:-3000px;top:0}
+</style>
+<section id="vForm">
+  <div class="acts">
+    <button class="pri" id="pdfBtn">PDF로 저장</button>
+    <button id="pngBtn">이미지로 저장</button>
+  </div>
+  <div id="msg"></div>
+  <div id="prevBox"><div id="paper"></div></div>
+  <div id="imgOut"></div>
+</section>
+</main>
+<div id="paperX" aria-hidden="true"></div>
+
+<button class="fab" id="addBtn">+ 근무 추가</button>
+
+<style>
+dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:640px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:20px 16px max(20px,env(safe-area-inset-bottom))}
+dialog h2{margin:0 0 14px;font-size:20px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
+label input,label select{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.chips button{min-height:36px;padding:0 12px;font-size:14px;font-weight:500;background:var(--accbg);color:var(--acc);border-radius:999px}
+.dur{font-size:14px;margin:-2px 0 14px;color:var(--mute)}
+.bar{display:flex;gap:8px}.bar button{flex:1}
+.del{background:none;color:var(--ot)}
+#sigPad{width:100%;height:150px;border:1px dashed var(--mute);border-radius:12px;background:#fff;touch-action:none;display:block;margin:4px 0 8px}
+label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px;margin-top:-6px}label.chk input{width:22px;min-height:22px;margin:0;flex:none}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+</style>
+<dialog id="dlg"><form id="ef" method="dialog">
+  <h2 id="efTitle">근무 추가</h2>
+  <label>날짜<input type="date" id="fDate" required></label>
+  <label class="chk"><input type="checkbox" id="fHol"> BC 공휴일 (시간 없이 표시)</label>
+  <div class="two" id="fTimes">
+    <label>시작<select id="fStart" required></select></label>
+    <label>종료<select id="fEnd" required></select></label>
+  </div>
+  <div class="dur" id="fDur"></div>
+  <label>현장 주소<input id="fAddr" list="addrs" autocomplete="off" placeholder="예: 3950 Main St"></label>
+  <datalist id="addrs"></datalist>
+  <div class="chips" id="chips"></div>
+  <div class="bar">
+    <button type="button" class="del" id="fDel">삭제</button>
+    <button type="button" id="fCancel">취소</button>
+    <button type="submit" class="pri" id="fSave">저장</button>
+  </div>
+</form></dialog>
+
+<dialog id="sdlg"><form id="sf" method="dialog">
+  <h2>설정</h2>
+  <label>회사명<input id="sCo"></label>
+  <label>이름<input id="sName"></label>
+  <label>Time Period (비우면 날짜에서 자동)<input id="sPer" placeholder="예: Mar 16 – Mar 27"></label>
+  <label>서명 (손가락으로 그리기)</label>
+  <canvas id="sigPad" width="600" height="200"></canvas>
+  <div class="bar" style="margin-bottom:6px"><button type="button" id="sigClr">서명 지우기</button></div>
+  <hr>
+  <div class="bar"><button type="button" class="del" id="sNew">새 기간 시작</button><button type="submit" class="pri">완료</button></div>
+  <p class="note">'새 기간 시작'은 근무 기록만 비워요. 이름·서명·자주 쓰는 주소는 남아요.</p>
+</form></dialog>
+
+<style>
+.tops{display:flex;gap:8px;margin:8px 0 4px}
+.imp{flex:1;background:var(--card);color:var(--acc);border:1px dashed var(--acc)}
+.clr{flex:none;background:var(--card);color:var(--ot)}
+#undo{position:fixed;left:16px;right:16px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);max-width:600px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:6}
+#undo[hidden]{display:none}
+#undo button{background:none;color:var(--bg);text-decoration:underline}
+#iText{width:100%;min-height:180px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px;line-height:1.45;resize:vertical;margin-top:4px}
+#iPrev{margin:10px 0 14px;font-size:14px}
+#iPrev .pr{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+#iPrev .pr span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#iPrev .w{color:var(--ot)}
+#iPrev .sum{font-weight:600;padding-top:10px}
+</style>
+<dialog id="idlg"><form id="if" method="dialog">
+  <h2>메모 붙여넣기</h2>
+  <label>어느 달 기록인가요?<input type="month" id="iMonth"></label>
+  <label>메모 내용<textarea id="iText" placeholder="6일 7:00~15:30 8.5h 1428 Robson St
+7일 ㅎ
+8일 7:00~15:30 8.5h 5743 Dalhousie Rd
+16일 6:30~8:00 1.5h 1428 Robson St
+       8:00~10:00 2h 8888 Odlin Crescent"></textarea></label>
+  <div id="iPrev"></div>
+  <label class="chk"><input type="checkbox" id="iReplace"> 지금 기록을 지우고 이걸로 바꾸기</label>
+  <div class="bar"><button type="button" id="iCancel">취소</button><button type="submit" class="pri" id="iGo" disabled>추가하기</button></div>
+</form></dialog>
+
+<div id="ask" hidden></div>
+<style>
+.cf{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.cf div{background:var(--card);border-radius:18px;padding:20px;max-width:360px}
+.cf p{margin:0 0 16px}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='pp-timesheet-v1';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+let S={v:1,co:'Promised Plumbing',name:'Daemin Gwak',period:'',sig:null,sample:false,addrs:[],entries:[]};
+const isOld=r=>r&&r.entries&&r.entries.length===15&&r.entries[0].addr==='16958 103A Ave'&&r.entries[0].date==='2026-03-16';
+const clean=r=>{if(isOld(r)){r.entries=[];r.period=''}return r};
+try{const raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){}
+
+let dbDoc=null,dbT=0;
+function save(){
+  S.sample=false;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(dbDoc){clearTimeout(dbT);dbT=setTimeout(()=>dbDoc.set({json:JSON.stringify(S),at:Date.now()}).catch(()=>{}),600)}
+}
+
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const dur=e=>{if(e.hol)return 0;let d=toMin(e.end)-toMin(e.start);if(d<0)d+=1440;return d};
+const fmt=m=>{if(!m)return'';const h=Math.floor(m/60),r=m%60;return(h?h+'시간':'')+(h&&r?' ':'')+(r?r+'분':'')};
+const fmtH=m=>(Math.round(m/6)/10)+'시간';
+const hm=t=>t.replace(/^0(\d)/,'$1');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+function calc(){
+  const es=[...S.entries].sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  const used={};let R=0,O=0;
+  for(const e of es){const d=dur(e),u=used[e.date]||0,r=Math.max(0,Math.min(d,480-u));e.reg=r;e.ot=d-r;used[e.date]=u+d;R+=r;O+=e.ot}
+  return{es,R,O};
+}
+function periodText(es){
+  if(S.period)return S.period;
+  if(!es.length)return'';
+  const a=pd(es[0].date),b=pd(es[es.length-1].date);
+  return MON[a.getMonth()]+' '+a.getDate()+' – '+MON[b.getMonth()]+' '+b.getDate();
+}
+
+function render(){
+  const{es,R,O}=calc();
+  $('tReg').textContent=fmtH(R).replace('시간','h');
+  $('tOt').textContent=fmtH(O).replace('시간','h');
+  $('tAll').textContent=fmtH(R+O).replace('시간','h');
+  $('hCo').textContent=S.co;$('hName').textContent=S.name;
+  $('hPeriod').textContent=periodText(es)||'새 타임시트';
+  $('sampleNote').hidden=!S.sample;
+  if(!es.length){$('list').innerHTML='<div class="empty">아직 기록이 없어요.<br>아래 <b>+ 근무 추가</b>를 눌러 시작하세요.</div>'}
+  else{
+    let h='',cur='';
+    for(const e of es){
+      if(e.date!==cur){cur=e.date;const d=pd(cur);const tot=es.filter(x=>x.date===cur).reduce((s,x)=>s+x.reg+x.ot,0);
+        h+=`<div class="day"><span>${['일','월','화','수','목','금','토'][d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}</span><span>${fmt(tot)}</span></div>`}
+      h+=e.hol?`<button class="row" data-id="${esc(e.id)}"><span class="tm">BC 공휴일</span><span class="ad">${esc(e.addr)}</span><span class="hr">—</span></button>`:`<button class="row" data-id="${esc(e.id)}"><span class="tm">${hm(e.start)} – ${hm(e.end)}</span><span class="ad">${esc(e.addr)||'주소 없음'}</span><span class="hr">${fmt(e.reg)||'0분'}${e.ot?`<i>+${fmt(e.ot)} 초과</i>`:''}</span></button>`;
+    }
+    $('list').innerHTML=h;
+  }
+  $('paper').innerHTML=sheet(es,R+O);fit();
+}
+
+function sheet(es,T){
+  const W=[87,80,99,113,223,70,70];
+  const n=Math.max(22,es.length);
+  let rows='';
+  for(let i=0;i<n;i++){const e=es[i];
+    rows+=e?`<tr><td>${MON[pd(e.date).getMonth()]}</td><td>${pd(e.date).getDate()}</td><td>${e.hol?'':hm(e.start)}</td><td>${e.hol?'':hm(e.end)}</td><td>${esc(e.addr)}</td><td>${fmt(e.reg)}</td><td>${fmt(e.ot)}</td></tr>`:'<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'}
+  const tableBottom=150+52+n*32;
+  const h=Math.max(1056,tableBottom+170);
+  return `<div class="pg" style="height:${h}px">
+  <div class="t1">${esc(S.co)}</div>
+  <div class="nm">Name: <u>&nbsp;${esc(S.name)}&nbsp;</u></div>
+  <div class="tp">Time Period&nbsp;&nbsp;&nbsp;${esc(periodText(es))}</div>
+  <table><colgroup>${W.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>
+  <tr><th>Month</th><th>Date</th><th>Starting Time</th><th>Ending Time</th><th>Site Address</th><th>Regular Time</th><th>Over Time</th></tr>${rows}</table>
+  <table class="tt" style="top:${tableBottom+16}px"><colgroup><col style="width:214px"><col style="width:70px"></colgroup><tr><td>Total Hour</td><td>${T?fmtH(T):''}</td></tr></table>
+  <div class="sg" style="top:${tableBottom+80}px">Signature<span>${S.sig?`<img src="${S.sig}" alt="">`:''}</span></div>
+  </div>`;
+}
+function fit(){
+  const box=$('prevBox'),pg=$('paper').firstElementChild;if(!pg)return;
+  const k=box.clientWidth/816;$('paper').style.transform=`scale(${k})`;box.style.height=(pg.offsetHeight*k)+'px';
+}
+const ro=new ResizeObserver(fit);ro.observe($('prevBox'));
+
+/* tabs */
+function tab(f){$('tabList').setAttribute('aria-selected',!f);$('tabForm').setAttribute('aria-selected',f);$('vList').style.display=f?'none':'';$('vForm').style.display=f?'block':'none';$('addBtn').style.display=f?'none':'';if(f)fit()}
+$('tabList').onclick=()=>tab(false);$('tabForm').onclick=()=>tab(true);
+
+/* entry dialog */
+let editId=null;
+function addrList(){
+  const seen=new Map();
+  for(const e of [...S.entries].reverse())if(e.addr&&!seen.has(e.addr))seen.set(e.addr,1);
+  for(const a of S.addrs||[])if(!seen.has(a))seen.set(a,1);
+  return[...seen.keys()];
+}
+const SLOTS=Array.from({length:48},(_,i)=>String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'));
+function setOpts(id){
+  const el=$(id),v=el.dataset.v||'';
+  const list=v&&!SLOTS.includes(v)?[...SLOTS,v].sort():SLOTS;
+  el.innerHTML=(v?'':'<option value="" disabled selected>선택</option>')+list.map(t=>`<option value="${t}"${t===v?' selected':''}>${hm(t)}</option>`).join('');
+}
+function showDur(){
+  const s=$('fStart').value,e=$('fEnd').value;
+  $('fDur').textContent=s&&e?'근무 '+(fmt(dur({start:s,end:e}))||'0분'):'';
+}
+function holUI(){const h=$('fHol').checked;$('fTimes').style.display=h?'none':'';$('fDur').style.display=h?'none':'';if(h&&!$('fAddr').value)$('fAddr').value='BC Stat Holiday'}
+function openEntry(id){
+  editId=id;const e=S.entries.find(x=>x.id===id);
+  $('efTitle').textContent=e?'근무 수정':'근무 추가';$('fDel').style.display=e?'':'none';
+  $('fHol').checked=!!(e&&e.hol);if(e){$('fDate').value=e.date;$('fStart').dataset.v=e.start;$('fEnd').dataset.v=e.end;$('fAddr').value=e.addr}
+  else{
+    const last=[...S.entries].sort((a,b)=>(a.date+a.end).localeCompare(b.date+b.end)).pop();
+    const t=todayStr();
+    const same=last&&last.date===t;
+    $('fDate').value=t;$('fStart').dataset.v=same?last.end:'07:00';$('fEnd').dataset.v='';$('fAddr').value=same?last.addr:'';
+  }
+  setOpts('fStart');setOpts('fEnd');
+  const al=addrList();
+  $('addrs').innerHTML=al.map(a=>`<option value="${esc(a)}">`).join('');
+  $('chips').innerHTML=al.slice(0,6).map(a=>`<button type="button" data-a="${esc(a)}">${esc(a)}</button>`).join('');
+  holUI();showDur();$('dlg').showModal();
+}
+$('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').value=b.dataset.a};
+$('fHol').onchange=holUI;$('fStart').onchange=showDur;$('fEnd').onchange=showDur;
+$('list').onclick=ev=>{const r=ev.target.closest('.row');if(r)openEntry(r.dataset.id)};
+$('addBtn').onclick=()=>openEntry(null);
+$('fCancel').onclick=()=>$('dlg').close();
+$('ef').onsubmit=ev=>{
+  ev.preventDefault();
+  const hol=$('fHol').checked;
+  const v={date:$('fDate').value,start:hol?'':$('fStart').value,end:hol?'':$('fEnd').value,addr:$('fAddr').value.trim(),hol};
+  if(!v.date||(!hol&&(!v.start||!v.end)))return;
+  if(S.sample){S.entries=[];S.sample=false}
+  const e=S.entries.find(x=>x.id===editId);
+  if(e)Object.assign(e,v);else S.entries.push({id:uid(),...v});
+  if(v.addr){S.addrs=[v.addr,...(S.addrs||[]).filter(a=>a!==v.addr)].slice(0,30)}
+  save();render();$('dlg').close();
+};
+$('fDel').onclick=()=>confirmBox('이 기록을 삭제할까요?',()=>{S.entries=S.entries.filter(x=>x.id!==editId);save();render();$('dlg').close()});
+
+function confirmBox(t,ok){
+  const w=document.createElement('div');w.className='cf';
+  w.innerHTML=`<div><p>${esc(t)}</p><div class="bar"><button type="button">취소</button><button type="button" class="pri">확인</button></div></div>`;
+  const[n,y]=w.querySelectorAll('button');n.onclick=()=>w.remove();y.onclick=()=>{w.remove();ok()};
+  (document.querySelector('dialog[open]')||document.body).appendChild(w);
+}
+
+/* settings + signature */
+const pad=$('sigPad'),cx=pad.getContext('2d');let drawing=false,dirty=false;
+function loadSig(){cx.clearRect(0,0,600,200);if(S.sig){const im=new Image();im.onload=()=>cx.drawImage(im,0,0,600,200);im.src=S.sig}}
+const pt=ev=>{const r=pad.getBoundingClientRect();return[(ev.clientX-r.left)*600/r.width,(ev.clientY-r.top)*200/r.height]};
+pad.onpointerdown=ev=>{drawing=true;dirty=true;pad.setPointerCapture(ev.pointerId);cx.lineWidth=4;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#111';cx.beginPath();cx.moveTo(...pt(ev))};
+pad.onpointermove=ev=>{if(!drawing)return;cx.lineTo(...pt(ev));cx.stroke()};
+pad.onpointerup=pad.onpointercancel=()=>{drawing=false};
+$('sigClr').onclick=()=>{cx.clearRect(0,0,600,200);dirty=true};
+$('setBtn').onclick=()=>{$('sCo').value=S.co;$('sName').value=S.name;$('sPer').value=S.period;dirty=false;loadSig();$('sdlg').showModal()};
+$('sf').onsubmit=ev=>{
+  ev.preventDefault();
+  S.co=$('sCo').value.trim()||'Promised Plumbing';S.name=$('sName').value.trim();S.period=$('sPer').value.trim();
+  if(dirty){const blank=!cx.getImageData(0,0,600,200).data.some(v=>v);S.sig=blank?null:pad.toDataURL('image/png')}
+  save();render();$('sdlg').close();
+};
+$('sNew').onclick=()=>confirmBox('근무 기록을 모두 비우고 새 기간을 시작할까요?',()=>{S.entries=[];S.period='';save();render();$('sdlg').close()});
+
+/* memo import */
+const pad2=n=>String(n).padStart(2,'0');
+const nt=t=>{const[h,m]=t.split(':');return pad2(+h)+':'+m};
+function parseMemo(txt,ym){
+  let[y,mo]=ym.split('-').map(Number);let day=null,last=0;const out=[];
+  for(let raw of txt.split(/\r?\n/)){
+    let l=raw.replace(/ /g,' ').trim();if(!l)continue;
+    const dm=l.match(/^(\d{1,2})\s*일\s*/);
+    if(dm){const d=+dm[1];if(last&&d<last){mo++;if(mo>12){mo=1;y++}}last=d;day=d;l=l.slice(dm[0].length).trim()}
+    const tm=l.match(/(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/);
+    const date=day?`${y}-${pad2(mo)}-${pad2(day)}`:null;
+    if(dm&&!tm&&/^(ㅎ|휴일|공휴일|holiday|stat)/i.test(l)){out.push({date,hol:true,start:'',end:'',addr:'BC Stat Holiday'});continue}
+    if(tm){
+      if(!date){out.push({warn:'날짜 없는 줄: '+raw.trim()});continue}
+      let rest=l.slice(tm.index+tm[0].length).trim();
+      const hm2=rest.match(/^(\d+(?:\.\d+)?)\s*(h|시간)\s*/i);let said=null;
+      if(hm2){said=Math.round(parseFloat(hm2[1])*60);rest=rest.slice(hm2[0].length).trim()}
+      out.push({date,start:nt(tm[1]),end:nt(tm[2]),addr:rest,said});continue;
+    }
+    // address that wrapped onto its own line
+    const prev=out[out.length-1];
+    if(!dm&&prev&&!prev.hol&&!prev.warn&&/^[A-Za-z][A-Za-z .'-]*$/.test(l)&&!/^(h|total)$/i.test(l))prev.addr=(prev.addr+' '+l).trim();
+  }
+  return out;
+}
+let parsed=[];
+function previewMemo(){
+  const ym=$('iMonth').value,txt=$('iText').value;
+  parsed=ym&&txt.trim()?parseMemo(txt,ym):[];
+  const ok=parsed.filter(x=>!x.warn);
+  let tot=0;
+  const rows=parsed.map(x=>{
+    if(x.warn)return`<div class="pr w"><span>확인</span><span>${esc(x.warn)}</span><span></span></div>`;
+    const d=pd(x.date),lab=`${MON[d.getMonth()]} ${d.getDate()}`;
+    if(x.hol)return`<div class="pr"><span>${lab}</span><span>BC 공휴일</span><span>—</span></div>`;
+    const m=dur(x);tot+=m;const bad=x.said!=null&&x.said!==m;
+    return`<div class="pr${bad?' w':''}"><span>${lab}</span><span>${hm(x.start)}–${hm(x.end)} ${esc(x.addr)}</span><span>${fmt(m)}${bad?' (메모엔 '+fmt(x.said)+')':''}</span></div>`;
+  }).join('');
+  $('iPrev').innerHTML=ok.length?rows+`<div class="sum">${ok.length}줄 · 합계 ${fmtH(tot)}</div>`:(txt.trim()?'<div class="w">읽을 수 있는 줄이 없어요. "6일 7:00~15:30 …" 모양인지 확인해주세요.</div>':'');
+  $('iGo').disabled=!ok.length;
+}
+$('impBtn').onclick=()=>{
+  const{es}=calc();const t=new Date();
+  $('iMonth').value=t.getFullYear()+'-'+pad2(t.getMonth()+1);
+  $('iText').value='';$('iReplace').checked=false;previewMemo();$('idlg').showModal();
+};
+$('iMonth').onchange=previewMemo;$('iText').oninput=previewMemo;
+$('iCancel').onclick=()=>$('idlg').close();
+$('if').onsubmit=ev=>{
+  ev.preventDefault();
+  const ok=parsed.filter(x=>!x.warn);if(!ok.length)return;
+  if($('iReplace').checked||S.sample)S.entries=[];
+  const key=e=>e.date+'|'+e.start+'|'+e.end+'|'+(e.hol?'h':'');
+  const have=new Set(S.entries.map(key));
+  for(const x of ok){if(have.has(key(x)))continue;S.entries.push({id:uid(),date:x.date,start:x.start,end:x.end,addr:x.addr,...(x.hol?{hol:true}:{})});
+    if(x.addr&&!x.hol)S.addrs=[x.addr,...(S.addrs||[]).filter(a=>a!==x.addr)].slice(0,30)}
+  save();render();$('idlg').close();
+};
+
+/* clear all, with undo */
+let undoSnap=null,undoTm=0;
+$('clrBtn').onclick=()=>{
+  if(!S.entries.length)return;
+  confirmBox(`근무 기록 ${S.entries.length}개를 모두 지울까요?`,()=>{
+    undoSnap={entries:S.entries,period:S.period};
+    S.entries=[];S.period='';save();render();
+    $('undoT').textContent='모두 지웠어요';$('undo').hidden=false;
+    clearTimeout(undoTm);undoTm=setTimeout(()=>{$('undo').hidden=true;undoSnap=null},8000);
+  });
+};
+$('undoBtn').onclick=()=>{if(!undoSnap)return;S.entries=undoSnap.entries;S.period=undoSnap.period;undoSnap=null;$('undo').hidden=true;save();render()};
+
+/* export */
+let dl=null;
+const msg=t=>$('msg').textContent=t;
+async function capture(){
+  const{es,R,O}=calc();
+  $('paperX').innerHTML=sheet(es,R+O);
+  await document.fonts.ready;
+  return html2canvas($('paperX').firstElementChild,{scale:2.5,backgroundColor:'#fff',logging:false});
+}
+const fname=ext=>{const{es}=calc();const p=es.length?es[0].date.slice(5).replace('-','')+'-'+es[es.length-1].date.slice(5).replace('-',''):'timesheet';return`Timesheet ${S.name} ${p}.${ext}`};
+async function out(kind){
+  if(!window.html2canvas||!window.jspdf){msg('저장 도구를 불러오는 중이에요. 잠시 후 다시 눌러주세요.');return}
+  msg('양식을 만드는 중…');
+  try{
+    const c=await capture();let blob,name;
+    if(kind==='pdf'){
+      const pdf=new jspdf.jsPDF({unit:'pt',format:'letter'});
+      const w=612,h=c.height*w/c.width;
+      const img=c.toDataURL('image/jpeg',.92);
+      if(h<=792)pdf.addImage(img,'JPEG',0,0,w,h);else pdf.addImage(img,'JPEG',(612-792*c.width/c.height)/2,0,792*c.width/c.height,792);
+      blob=pdf.output('blob');name=fname('pdf');
+    }else{blob=await new Promise(r=>c.toBlob(r,'image/png'));name=fname('png')}
+    if(dl){
+      try{await dl.save({filename:name,data:blob});msg('저장했어요.');return}
+      catch(e){if(e&&e.code==='declined'){msg('저장을 취소했어요.');return}}
+    }
+    if(window.top===window){
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+      msg('저장했어요. 인쇄는 저장된 PDF를 열어서 하시면 돼요.');return;
+    }
+    const u=URL.createObjectURL(kind==='pdf'?await new Promise(r=>c.toBlob(r,'image/png')):blob);
+    $('imgOut').innerHTML=`<img src="${u}" alt="타임시트 이미지">`;
+    msg('여기서는 바로 저장이 안 돼요. 아래 이미지를 길게 눌러 저장하세요.');
+  }catch(e){msg('만들다가 문제가 생겼어요. 다시 시도해주세요.')}
+}
+$('pdfBtn').onclick=()=>out('pdf');$('pngBtn').onclick=()=>out('png');
+
+render();
+
+/* capabilities: downloads + private sync across devices */
+(async()=>{
+  try{dl=await window.claude?.use('downloads')}catch(e){}
+  try{
+    const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const doc=db.doc('data/users/'+id+'/sheet');
+    const snap=await doc.get();
+    if(snap.exists){const d=snap.data();try{const r=clean(JSON.parse(d.json));if(r&&r.entries){S=r;try{localStorage.setItem(KEY,d.json)}catch(e){}render()}}catch(e){}}
+    else if(!snap.metadata?.fromCache && !S.sample){doc.set({json:JSON.stringify(S),at:Date.now()}).catch(()=>{})}
+    dbDoc=doc;
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
