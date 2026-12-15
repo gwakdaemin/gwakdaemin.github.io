@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Promised Plumbing 타임시트</title>
 <meta name="claude:search" content="A mobile-first timesheet entry tool for a plumbing company. Workers add each job visit with date, start and end time and site address; regular and overtime hours are split automatically at 8 hours per day. A preview shows the entries laid out on the company's paper timesheet form, which can be saved as a PDF or image for submission.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2bd8">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="타임시트">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -27,6 +33,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:flex-start;g
 header h1{font-size:32px;line-height:1.05;margin:4px 0 6px;font-weight:700}
 header p{margin:0;opacity:.85;font-size:15px}
 header button{background:rgba(255,255,255,.18);color:#fff;flex:none}
+header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:#1d2bd8}
 .tot{margin-top:-48px;background:var(--card);border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
 .tot div{font-size:13px;color:var(--mute)}
 .tot b{display:block;font-size:28px;line-height:1.1;color:var(--ink);font-weight:700}
@@ -37,7 +44,7 @@ header button{background:rgba(255,255,255,.18);color:#fff;flex:none}
 </style>
 <header><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
-  <button id="setBtn" aria-label="설정">설정</button>
+  <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
 <div class="wrap">
   <div class="tot">
@@ -144,6 +151,12 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
     <button type="button" id="fCancel">취소</button>
     <button type="submit" class="pri" id="fSave">저장</button>
   </div>
+</form></dialog>
+
+<dialog id="idlg"><form method="dialog">
+  <h2>홈 화면에 앱으로 추가</h2>
+  <div id="iTxt" style="line-height:1.6"></div>
+  <div class="bar"><button type="submit" class="pri">알겠어요</button></div>
 </form></dialog>
 
 <dialog id="sdlg"><form id="sf" method="dialog">
@@ -496,6 +509,27 @@ $('txtBtn').onclick=async()=>{
 };
 
 render();
+
+/* install as an app */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps|Snapchat/i.test(ua);
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  let bip=null;const btn=$('instBtn');
+  if(!standalone)btn.hidden=false;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
+  addEventListener('appinstalled',()=>{btn.hidden=true;bip=null});
+  btn.onclick=async()=>{
+    if(bip){bip.prompt();const c=await bip.userChoice.catch(()=>({}));if(c.outcome==='accepted')btn.hidden=true;bip=null;return}
+    let t;
+    if(inApp)t=ios?'카카오톡 같은 앱 안에서는 설치가 안 돼요.<br>① 화면 오른쪽 아래 <b>공유(⬆)</b> 또는 <b>⋯</b> 누르기<br>② <b>Safari로 열기</b><br>③ Safari에서 <b>앱 설치</b> 버튼을 다시 눌러주세요.'
+                  :'카카오톡 같은 앱 안에서는 설치가 안 돼요.<br>① 화면 오른쪽 위/아래 <b>⋮</b> 누르기<br>② <b>다른 브라우저로 열기</b> (크롬)<br>③ 크롬에서 <b>앱 설치</b> 버튼을 다시 눌러주세요.';
+    else if(ios)t='① 화면 아래(또는 위)의 <b>공유 버튼(네모에 ⬆)</b> 누르기<br>② 아래로 내려서 <b>홈 화면에 추가</b><br>③ 오른쪽 위 <b>추가</b><br><br>그러면 홈 화면에 앱 아이콘이 생겨요.';
+    else t='① 브라우저 오른쪽 위(또는 아래)의 <b>⋮</b> 또는 <b>≡</b> 메뉴 누르기<br>② <b>앱 설치</b> 또는 <b>홈 화면에 추가</b><br>③ <b>설치/추가</b> 누르기<br><br>그러면 홈 화면에 앱 아이콘이 생겨요.';
+    $('iTxt').innerHTML=t;$('idlg').showModal();
+  };
+}
 
 /* capabilities: downloads + private sync across devices */
 (async()=>{
