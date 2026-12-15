@@ -117,6 +117,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
 label input,label select{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.chips .chl{flex-basis:100%;font-size:12px;color:var(--mute)}
 .chips button{min-height:36px;padding:0 12px;font-size:14px;font-weight:500;background:var(--accbg);color:var(--acc);border-radius:999px}
 .dur{font-size:14px;margin:-2px 0 14px;color:var(--mute)}
 .bar{display:flex;gap:8px}.bar button{flex:1}
@@ -315,7 +316,7 @@ function openEntry(id){
   setOpts('fStart');setOpts('fEnd');
   const al=addrList();
   $('addrs').innerHTML=al.map(a=>`<option value="${esc(a)}">`).join('');
-  $('chips').innerHTML=al.slice(0,6).map(a=>`<button type="button" data-a="${esc(a)}">${esc(a)}</button>`).join('');
+  $('chips').innerHTML=(al.length?'<span class="chl">최근 주소 · 누르면 입력돼요</span>':'')+al.slice(0,5).map(a=>`<button type="button" data-a="${esc(a)}">${esc(a)}</button>`).join('');
   holUI();showDur();$('dlg').showModal();
 }
 $('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').value=b.dataset.a};
