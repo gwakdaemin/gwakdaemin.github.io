@@ -98,6 +98,7 @@ header button{background:rgba(255,255,255,.18);color:#fff;flex:none}
   <div class="acts">
     <button class="pri" id="pdfBtn">PDF로 저장</button>
     <button id="pngBtn">이미지로 저장</button>
+    <button id="txtBtn">메모장으로 저장</button>
   </div>
   <div id="msg"></div>
   <div id="prevBox"><div id="paper"></div></div>
@@ -469,6 +470,31 @@ async function out(kind){
   }catch(e){msg('만들다가 문제가 생겼어요. 다시 시도해주세요.')}
 }
 $('pdfBtn').onclick=()=>out('pdf');$('pngBtn').onclick=()=>out('png');
+/* memo text: same "16일 7:00~15:30 8.5h 주소" style the memo import reads */
+function memoText(){
+  const{es,R,O}=calc();const H=m=>(Math.round(m/6)/10)+'h';
+  const L=[S.co+' 타임시트'+(S.name?' - '+S.name:'')];const p=periodText(es);if(p)L.push(p);
+  let mo=null;
+  for(const e of es){
+    const d=pd(e.date);if(d.getMonth()!==mo){mo=d.getMonth();L.push('',(mo+1)+'월')}
+    L.push(e.hol?`${d.getDate()}일 ㅎ`:`${d.getDate()}일 ${hm(e.start)}~${hm(e.end)} ${H(dur(e))} ${e.addr||''}`.trim());
+  }
+  L.push('',`정규 ${H(R)} / 초과 ${H(O)} / 합계 ${H(R+O)}`);
+  return L.join('\n')+'\n';
+}
+$('txtBtn').onclick=async()=>{
+  const{es}=calc();if(!es.length){msg('저장할 근무 기록이 없어요.');return}
+  const t=memoText(),name=fname('txt');let copied=false;
+  try{await navigator.clipboard.writeText(t);copied=true}catch(e){}
+  const blob=new Blob([t],{type:'text/plain;charset=utf-8'});
+  if(dl){try{await dl.save({filename:name,data:blob});msg('메모 파일로 저장했어요.');return}catch(e){if(e&&e.code==='declined'){msg('저장을 취소했어요.');return}}}
+  if(window.top===window){
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    msg('메모 파일(.txt)로 저장했어요.'+(copied?' 내용도 복사해 뒀으니 메모장에 붙여넣기 해도 돼요.':''));return;
+  }
+  $('imgOut').innerHTML=`<textarea readonly style="width:100%;min-height:260px;font:inherit;padding:10px;border-radius:12px">${esc(t)}</textarea>`;
+  msg(copied?'복사해 뒀어요. 메모장에 붙여넣기 하세요.':'아래 글을 길게 눌러 복사하세요.');
+};
 
 render();
 if(!S.name){$('setBtn').click();setTimeout(()=>$('sName').focus(),50)}
