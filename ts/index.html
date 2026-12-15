@@ -124,8 +124,6 @@ label input,label select{display:block;width:100%;margin-top:4px;min-height:48px
 #sigPad{width:100%;height:150px;border:1px dashed var(--mute);border-radius:12px;background:#fff;touch-action:none;display:block;margin:4px 0 8px}
 label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:44px;margin-top:-6px}label.chk input{width:22px;min-height:22px;margin:0;flex:none}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-.ac{position:relative;display:block}.sug{display:block;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);max-height:300px;overflow-y:auto}
-.sug button{display:block;width:100%;text-align:left;min-height:0;padding:10px 14px;border-radius:0;background:none;color:var(--ink);font-weight:500;border-bottom:1px solid var(--line)}.sug button:last-of-type{border-bottom:0}.sug button small{display:block;color:var(--mute);font-weight:400;font-size:12px;margin-top:2px}.sug button.saved small{color:var(--acc)}.sug .hint{display:block;padding:8px 14px;color:var(--mute);font-size:12px}
 </style>
 <dialog id="dlg"><form id="ef" method="dialog">
   <h2 id="efTitle">근무 추가</h2>
@@ -136,7 +134,8 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
     <label>종료<select id="fEnd" required></select></label>
   </div>
   <div class="dur" id="fDur"></div>
-  <label>현장 주소<span class="ac"><input id="fAddr" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="번지부터 입력 (예: 1135)"><span id="sug" class="sug" hidden></span></span></label>
+  <label>현장 주소<input id="fAddr" list="addrs" autocomplete="off" placeholder="예: 3950 Main St"></label>
+  <datalist id="addrs"></datalist>
   <div class="chips" id="chips"></div>
   <div class="bar">
     <button type="button" class="del" id="fDel">삭제</button>
@@ -315,54 +314,11 @@ function openEntry(id){
   }
   setOpts('fStart');setOpts('fEnd');
   const al=addrList();
-  ADDRS=al;hideSug();
+  $('addrs').innerHTML=al.map(a=>`<option value="${esc(a)}">`).join('');
   $('chips').innerHTML=al.slice(0,6).map(a=>`<button type="button" data-a="${esc(a)}">${esc(a)}</button>`).join('');
   holUI();showDur();$('dlg').showModal();
 }
-$('chips').onclick=ev=>{const b=ev.target.closest('button');if(b){$('fAddr').value=b.dataset.a;hideSug()}};
-
-/* address autocomplete: saved addresses + Photon (OpenStreetMap), biased to Metro Vancouver */
-let ADDRS=[],acT=0,acSeq=0,acLocal=[];
-const hideSug=()=>{clearTimeout(acT);acSeq++;$('sug').hidden=true;$('sug').innerHTML=''};
-const ABBR={Street:'St',Avenue:'Ave',Road:'Rd',Drive:'Dr',Boulevard:'Blvd',Place:'Pl',Lane:'Ln',Court:'Ct',Highway:'Hwy',Parkway:'Pkwy'};
-const shortSt=s=>s.replace(/\b(Street|Avenue|Road|Drive|Boulevard|Place|Lane|Court|Highway|Parkway)\b/g,m=>ABBR[m]).replace(/\b(East|West|North|South) (?=\d)/g,m=>m[0]+' ');
-function drawSug(remote,loading){
-  const box=$('sug');let h='';
-  for(const a of acLocal)h+=`<button type="button" class="saved" data-a="${esc(a)}">${esc(a)}<small>내가 쓴 주소</small></button>`;
-  for(const r of remote)h+=`<button type="button" data-a="${esc(r.a)}">${esc(r.a)}<small>${esc(r.sub)}</small></button>`;
-  if(loading)h+='<span class="hint">주소 찾는 중…</span>';
-  box.innerHTML=h;box.hidden=!h;
-  if(h)requestAnimationFrame(()=>box.scrollIntoView({block:'nearest',behavior:'smooth'}));
-}
-async function acRun(){
-  const q=$('fAddr').value.trim(),seq=++acSeq;clearTimeout(acT);
-  if(q.length<2){$('sug').hidden=true;return}
-  const ql=q.toLowerCase();
-  acLocal=ADDRS.filter(a=>a.toLowerCase().includes(ql)&&a.toLowerCase()!==ql).slice(0,4);
-  if(q.length<3){drawSug([]);return}
-  drawSug([],true);
-  acT=setTimeout(async()=>{
-    try{
-      const u='https://photon.komoot.io/api/?lang=en&limit=10&lat=49.25&lon=-122.95&bbox=-123.6,48.95,-121.5,49.6&q='+encodeURIComponent(q);
-      const j=await (await fetch(u)).json();if(seq!==acSeq)return;
-      const seen=new Set(acLocal.map(a=>a.toLowerCase())),out=[];
-      for(const f of j.features||[]){
-        const p=f.properties||{};const st=p.street||(p.housenumber?'':p.name);if(!st)continue;
-        const a=((p.housenumber?p.housenumber+' ':'')+shortSt(st)).trim();
-        const sub=[p.city||p.district||p.county,p.postcode].filter(Boolean).join(' · ');
-        const k=(a+'|'+sub).toLowerCase();if(seen.has(k)||seen.has(a.toLowerCase()))continue;seen.add(k);
-        out.push({a,sub,n:p.housenumber?1:0});
-      }
-      if(/^\d/.test(q))out.sort((x,y)=>y.n-x.n);
-      drawSug(out.slice(0,6));
-    }catch(e){if(seq===acSeq)drawSug([])}
-  },300);
-}
-$('fAddr').addEventListener('input',acRun);
-$('fAddr').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sug').hidden){e.preventDefault();hideSug()}});
-$('fAddr').addEventListener('blur',()=>setTimeout(hideSug,150));
-$('sug').addEventListener('pointerdown',e=>e.preventDefault());
-$('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('fAddr').value=b.dataset.a;hideSug()}});
+$('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').value=b.dataset.a};
 $('fHol').onchange=holUI;$('fStart').onchange=showDur;$('fEnd').onchange=showDur;
 $('list').onclick=ev=>{const r=ev.target.closest('.row');if(r)openEntry(r.dataset.id)};
 $('addBtn').onclick=()=>openEntry(null);
