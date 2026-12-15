@@ -146,7 +146,6 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 
 <dialog id="sdlg"><form id="sf" method="dialog">
   <h2>설정</h2>
-  <label>회사명<input id="sCo"></label>
   <label>이름 (타임시트에 찍혀요)<input id="sName" placeholder="예: John Kim" required></label>
   <label>Time Period (비우면 날짜에서 자동)<input id="sPer" placeholder="예: Mar 16 – Mar 27"></label>
   <label>서명 (손가락으로 그리기)</label>
@@ -200,10 +199,12 @@ const KEY='pp-timesheet-share-v1';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
-let S={v:1,co:'Promised Plumbing',name:'',period:'',sig:null,sample:false,addrs:[],entries:[]};
+const CO='Promised Plumbing';
+let S={v:1,co:CO,name:'',period:'',sig:null,sample:false,addrs:[],entries:[]};
 const isOld=r=>r&&r.entries&&r.entries.length===15&&r.entries[0].addr==='16958 103A Ave'&&r.entries[0].date==='2026-03-16';
 const clean=r=>{if(isOld(r)){r.entries=[];r.period=''}return r};
 try{const raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){}
+S.co=CO;
 
 let dbDoc=null,dbT=0;
 function save(){
@@ -350,10 +351,10 @@ pad.onpointerdown=ev=>{drawing=true;dirty=true;pad.setPointerCapture(ev.pointerI
 pad.onpointermove=ev=>{if(!drawing)return;cx.lineTo(...pt(ev));cx.stroke()};
 pad.onpointerup=pad.onpointercancel=()=>{drawing=false};
 $('sigClr').onclick=()=>{cx.clearRect(0,0,600,200);dirty=true};
-$('setBtn').onclick=()=>{$('sCo').value=S.co;$('sName').value=S.name;$('sPer').value=S.period;dirty=false;loadSig();$('sdlg').showModal()};
+$('setBtn').onclick=()=>{$('sName').value=S.name;$('sPer').value=S.period;dirty=false;loadSig();$('sdlg').showModal()};
 $('sf').onsubmit=ev=>{
   ev.preventDefault();
-  S.co=$('sCo').value.trim()||'Promised Plumbing';S.name=$('sName').value.trim();S.period=$('sPer').value.trim();
+  S.co=CO;S.name=$('sName').value.trim();S.period=$('sPer').value.trim();
   if(dirty){const blank=!cx.getImageData(0,0,600,200).data.some(v=>v);S.sig=blank?null:pad.toDataURL('image/png')}
   save();render();$('sdlg').close();
 };
