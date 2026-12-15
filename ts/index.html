@@ -153,9 +153,9 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   </div>
 </form></dialog>
 
-<dialog id="idlg"><form method="dialog">
+<dialog id="appDlg"><form method="dialog">
   <h2>홈 화면에 앱으로 추가</h2>
-  <div id="iTxt" style="line-height:1.6"></div>
+  <div id="appTxt" style="line-height:1.6"></div>
   <div class="bar"><button type="submit" class="pri">알겠어요</button></div>
 </form></dialog>
 
@@ -528,7 +528,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
                   :'카카오톡 같은 앱 안에서는 설치가 안 돼요.<br>① 화면 오른쪽 위/아래 <b>⋮</b> 누르기<br>② <b>다른 브라우저로 열기</b> (크롬)<br>③ 크롬에서 <b>앱 설치</b> 버튼을 다시 눌러주세요.';
     else if(ios)t='① 화면 아래(또는 위)의 <b>공유 버튼(네모에 ⬆)</b> 누르기<br>② 아래로 내려서 <b>홈 화면에 추가</b><br>③ 오른쪽 위 <b>추가</b><br><br>그러면 홈 화면에 앱 아이콘이 생겨요.';
     else t='① 브라우저 오른쪽 위(또는 아래)의 <b>⋮</b> 또는 <b>≡</b> 메뉴 누르기<br>② <b>앱 설치</b> 또는 <b>홈 화면에 추가</b><br>③ <b>설치/추가</b> 누르기<br><br>그러면 홈 화면에 앱 아이콘이 생겨요.';
-    $('iTxt').innerHTML=t;$('idlg').showModal();
+    $('appTxt').innerHTML=t;$('appDlg').showModal();
   };
 }
 if(!S.name){$('setBtn').click();setTimeout(()=>$('sName').focus(),50)}
