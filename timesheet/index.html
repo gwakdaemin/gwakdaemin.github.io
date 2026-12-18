@@ -44,7 +44,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.19-b5</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b6</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
@@ -357,7 +357,8 @@ $('addBtn').onclick=()=>openEntry(null);
 
 /* start / end clock: remembers today's start on this phone; "지금 끝" opens the entry with start + now filled in */
 const RUN_KEY='pp-timesheet-run';let endingRun=false;
-const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+/* current time rounded to the nearest 30 minutes (company unit) */
+const nowHM=()=>{const d=new Date();const m=Math.round((d.getHours()*60+d.getMinutes())/30)*30%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const getRun=()=>{try{return JSON.parse(localStorage.getItem(RUN_KEY)||'null')}catch(e){return null}};
 function renderClk(){
   const r=getRun();
