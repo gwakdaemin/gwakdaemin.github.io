@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Promised Plumbing 타임시트</title>
 <meta name="claude:search" content="A mobile-first timesheet entry tool for a plumbing company. Workers add each job visit with date, start and end time and site address; regular and overtime hours are split automatically at 8 hours per day. A preview shows the entries laid out on the company's paper timesheet form, which can be saved as a PDF or image for submission.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,8 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef8);--mute:light-dark(#646878,#9a9fb5);--line:light-dark(#e3e5ee,#2a2d40);--acc:light-dark(#c8102e,#ff4d63);--accbg:light-dark(#fde7eb,#3a1119);--ot:light-dark(#c2410c,#fb923c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior-x:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
@@ -44,7 +45,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.19-b11</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b12</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
