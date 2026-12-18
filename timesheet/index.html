@@ -44,7 +44,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.19-b7</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b8</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
@@ -154,7 +154,7 @@ label.chk{display:flex;align-items:center;gap:10px;color:var(--ink);min-height:4
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 </style>
 <dialog id="dlg"><form id="ef" method="dialog">
-  <h2 id="efTitle">근무 추가</h2>
+  <h2 id="efTitle" tabindex="-1">근무 추가</h2>
   <label>날짜<input type="date" id="fDate" required></label>
   <label class="chk"><input type="checkbox" id="fHol"> BC 공휴일 (시간 없이 표시)</label>
   <div class="two" id="fTimes">
@@ -354,6 +354,8 @@ function openEntry(id){
   $('addrs').innerHTML=al.map(a=>`<option value="${esc(a)}">`).join('');
   $('chips').innerHTML=(al.length?'<span class="chl">최근 주소 · 누르면 입력돼요</span>':'')+al.slice(0,5).map(a=>`<button type="button" data-a="${esc(a)}">${esc(a)}</button>`).join('');
   holUI();showDur();$('dlg').showModal();
+  /* focus the title, not the date box: the first field would open the iOS date picker by itself */
+  $('efTitle').focus({preventScroll:true});
 }
 $('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').value=b.dataset.a};
 $('fHol').onchange=holUI;$('fStart').onchange=showDur;$('fEnd').onchange=showDur;
