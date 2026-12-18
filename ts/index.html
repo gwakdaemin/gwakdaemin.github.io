@@ -100,12 +100,20 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .pg .sg span{display:block;width:250px;border-bottom:1.5px solid #000;height:46px;position:relative}
 .pg .sg img{position:absolute;left:10px;bottom:2px;height:52px;max-width:230px;object-fit:contain}
 #paperX{position:fixed;left:-3000px;top:0}
+#printArea{display:none}
+@media print{
+  @page{size:letter;margin:0}
+  body.printing>*:not(#printArea){display:none!important}
+  body.printing #printArea{display:block!important;position:absolute;left:0;top:0;width:816px}
+  body.printing #printArea .pg{transform:none!important;margin:0}
+}
 </style>
 <section id="vForm">
   <div class="acts">
     <button class="pri" id="pdfBtn">PDF로 저장</button>
     <button id="pngBtn">이미지로 저장</button>
     <button id="txtBtn">메모장으로 저장</button>
+    <button id="prnBtn">인쇄</button>
   </div>
   <div id="msg"></div>
   <div id="prevBox"><div id="paper"></div></div>
@@ -495,6 +503,16 @@ function memoText(){
   L.push('',`정규 ${H(R)} / 초과 ${H(O)} / 합계 ${H(R+O)}`);
   return L.join('\n')+'\n';
 }
+/* print: lay the form out at letter size (816px = 8.5in) and open the print dialog */
+$('prnBtn').onclick=()=>{
+  const{es,R,O}=calc();if(!es.length){msg('인쇄할 근무 기록이 없어요.');return}
+  let pa=$('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa)}
+  pa.innerHTML=sheet(es,R+O);
+  const done=()=>{document.body.classList.remove('printing');pa.innerHTML='';removeEventListener('afterprint',done)};
+  addEventListener('afterprint',done);
+  document.body.classList.add('printing');
+  setTimeout(()=>{try{window.print()}catch(e){done();msg('이 기기에서는 인쇄 창을 열 수 없어요. PDF로 저장 후 인쇄해 주세요.')}},80);
+};
 $('txtBtn').onclick=async()=>{
   const{es}=calc();if(!es.length){msg('저장할 근무 기록이 없어요.');return}
   const t=memoText(),name=fname('txt');let copied=false;
