@@ -6,7 +6,7 @@
 <title>Promised Plumbing 타임시트</title>
 <meta name="claude:search" content="A mobile-first timesheet entry tool for a plumbing company. Workers add each job visit with date, start and end time and site address; regular and overtime hours are split automatically at 8 hours per day. A preview shows the entries laid out on the company's paper timesheet form, which can be saved as a PDF or image for submission.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d2bd8">
+<meta name="theme-color" content="#c8102e">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef8);--mute:light-dark(#646878,#9a9fb5);--line:light-dark(#e3e5ee,#2a2d40);--acc:light-dark(#1d2bd8,#7d87ff);--accbg:light-dark(#e8eaff,#1c2150);--ot:light-dark(#c2410c,#fb923c)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef8);--mute:light-dark(#646878,#9a9fb5);--line:light-dark(#e3e5ee,#2a2d40);--acc:light-dark(#c8102e,#ff4d63);--accbg:light-dark(#fde7eb,#3a1119);--ot:light-dark(#c2410c,#fb923c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
@@ -35,7 +35,7 @@ header .wrap{display:flex;justify-content:space-between;align-items:flex-start;g
 header h1{font-size:32px;line-height:1.05;margin:4px 0 6px;font-weight:700}
 header p{margin:0;opacity:.85;font-size:15px}
 header button{background:rgba(255,255,255,.18);color:#fff;flex:none}
-header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:#1d2bd8}
+header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:#c8102e}
 .tot{position:relative;z-index:1;margin-top:-48px;background:var(--card);border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
 .tot div{font-size:13px;color:var(--mute)}
 .tot b{display:block;font-size:28px;line-height:1.1;color:var(--ink);font-weight:700}
@@ -44,7 +44,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.19-b10</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b11</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
@@ -76,7 +76,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .row .hr i{display:block;font-style:normal;color:var(--ot);font-size:13px}
 .empty{text-align:center;color:var(--mute);padding:48px 16px}
 .note{font-size:13px;color:var(--mute);margin:14px 0 0}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));background:var(--acc);color:#fff;border-radius:999px;padding:0 28px;min-height:56px;font-size:17px;box-shadow:0 8px 24px rgba(29,43,216,.35);z-index:5}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));background:var(--acc);color:#fff;border-radius:999px;padding:0 28px;min-height:56px;font-size:17px;box-shadow:0 8px 24px rgba(200,16,46,.35);z-index:5}
 </style>
 <main class="wrap">
 <section id="vList">
