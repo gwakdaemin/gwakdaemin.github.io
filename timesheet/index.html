@@ -462,12 +462,10 @@ async function out(kind){
   try{
     const c=await capture();let blob,name;
     if(kind==='pdf'){
-      /* A4 page; the form fills the full width of the paper */
-      const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});
-      const PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight();
+      const pdf=new jspdf.jsPDF({unit:'pt',format:'letter'});
+      const w=612,h=c.height*w/c.width;
       const img=c.toDataURL('image/jpeg',.92);
-      const w=PW,h=c.height*w/c.width;
-      if(h<=PH)pdf.addImage(img,'JPEG',0,0,w,h);else{const hh=PH,ww=c.width*hh/c.height;pdf.addImage(img,'JPEG',(PW-ww)/2,0,ww,hh)}
+      if(h<=792)pdf.addImage(img,'JPEG',0,0,w,h);else pdf.addImage(img,'JPEG',(612-792*c.width/c.height)/2,0,792*c.width/c.height,792);
       blob=pdf.output('blob');name=fname('pdf');
     }else{blob=await new Promise(r=>c.toBlob(r,'image/png'));name=fname('png')}
     if(dl){
