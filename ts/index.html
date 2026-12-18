@@ -75,6 +75,10 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 <section id="vList">
   <div class="tops"><button id="impBtn" class="imp">메모 붙여넣어 한 번에 입력</button><button id="clrBtn" class="clr">전체 지우기</button></div>
   <div id="undo" hidden><span id="undoT"></span><button id="undoBtn">되돌리기</button></div>
+  <div class="clk" id="clk">
+    <div class="clkT" id="clkT"></div>
+    <div class="clkB"><button id="clkStart" class="pri">지금 시작</button><button id="clkEnd" class="pri2">지금 끝</button></div>
+  </div>
   <div id="list"></div>
   <p class="note" id="sampleNote" hidden></p>
 </section>
@@ -188,6 +192,10 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 
 <style>
 .tops{display:flex;gap:8px;margin:8px 0 4px}
+.clk{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.clkT{font-size:14px;color:var(--mute);margin-bottom:8px}.clkT b{color:var(--ink)}
+.clkB{display:flex;gap:8px}.clkB button{flex:1;min-height:48px}.clkB .pri2{background:var(--accbg);color:var(--acc)}
+.clkB button:disabled{opacity:.4}
 .imp{flex:1;background:var(--card);color:var(--acc);border:1px dashed var(--acc)}
 .clr{flex:none;background:var(--card);color:var(--ot)}
 #undo{position:fixed;left:16px;right:16px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);max-width:600px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:6}
@@ -354,6 +362,31 @@ $('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').valu
 $('fHol').onchange=holUI;$('fStart').onchange=showDur;$('fEnd').onchange=showDur;
 $('list').onclick=ev=>{const r=ev.target.closest('.row');if(r)openEntry(r.dataset.id)};
 $('addBtn').onclick=()=>openEntry(null);
+
+/* start / end clock: remembers today's start on this phone; "지금 끝" opens the entry with start + now filled in */
+const RUN_KEY='pp-timesheet-run';let endingRun=false;
+/* current time rounded to the nearest 30 minutes (company unit) */
+const nowHM=()=>{const d=new Date();const m=Math.round((d.getHours()*60+d.getMinutes())/30)*30%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const getRun=()=>{try{return JSON.parse(localStorage.getItem(RUN_KEY)||'null')}catch(e){return null}};
+function renderClk(){
+  const r=getRun();
+  $('clkT').innerHTML=r?`<b>근무 중</b> · ${r.date.slice(5).replace('-','/')} ${hm(r.start)}부터`:'아직 시작 전이에요. 일 시작할 때 <b>지금 시작</b>을 누르세요.';
+  $('clkStart').disabled=!!r;$('clkEnd').disabled=!r;
+}
+$('clkStart').onclick=()=>{
+  if(getRun())return;
+  localStorage.setItem(RUN_KEY,JSON.stringify({date:todayStr(),start:nowHM()}));
+  renderClk();msg('시작 시간을 기록했어요.');
+};
+$('clkEnd').onclick=()=>{
+  const r=getRun();if(!r)return;
+  endingRun=true;openEntry(null);
+  $('fDate').value=r.date;$('fStart').dataset.v=r.start;$('fEnd').dataset.v=nowHM();
+  setOpts('fStart');setOpts('fEnd');showDur();
+  $('fAddr').focus();
+};
+$('fCancel').addEventListener('click',()=>{endingRun=false});
+renderClk();
 $('fCancel').onclick=()=>$('dlg').close();
 $('ef').onsubmit=ev=>{
   ev.preventDefault();
@@ -365,6 +398,7 @@ $('ef').onsubmit=ev=>{
   if(e)Object.assign(e,v);else S.entries.push({id:uid(),...v});
   if(v.addr){S.addrs=[v.addr,...(S.addrs||[]).filter(a=>a!==v.addr)].slice(0,30)}
   save();render();$('dlg').close();
+  if(endingRun){localStorage.removeItem(RUN_KEY);endingRun=false;renderClk()}
 };
 $('fDel').onclick=()=>confirmBox('이 기록을 삭제할까요?',()=>{S.entries=S.entries.filter(x=>x.id!==editId);save();render();$('dlg').close()});
 
