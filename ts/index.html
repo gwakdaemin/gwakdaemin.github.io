@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Promised Plumbing 타임시트</title>
 <meta name="claude:search" content="A mobile-first timesheet entry tool for a plumbing company. Workers add each job visit with date, start and end time and site address; regular and overtime hours are split automatically at 8 hours per day. A preview shows the entries laid out on the company's paper timesheet form, which can be saved as a PDF or image for submission.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,8 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d0e18);--card:light-dark(#fff,#171927);--ink:light-dark(#14110f,#eceef8);--mute:light-dark(#646878,#9a9fb5);--line:light-dark(#e3e5ee,#2a2d40);--acc:light-dark(#1d2bd8,#7d87ff);--accbg:light-dark(#e8eaff,#1c2150);--ot:light-dark(#c2410c,#fb923c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html,body{overscroll-behavior-x:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--line);font-weight:600}
@@ -44,7 +45,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.18-b4</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b10</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
@@ -62,6 +63,13 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 
 <style>
 #list .day{margin:18px 0 6px;font-size:14px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}
+.wk button{min-height:40px;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card);color:var(--acc);border-radius:12px}
+.wk button:disabled{opacity:.3}
+.wkT{font-weight:700;font-size:16px;text-align:center}
+.wkS{text-align:center;font-size:14px;color:var(--mute);margin:0 0 10px}
+.wkNow{min-height:30px;padding:0 10px;margin-left:6px;font-size:13px;background:var(--accbg);color:var(--acc);border-radius:999px}
+.empty.small{padding:18px 0;font-size:14px}
 .row{width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-weight:400;min-height:64px}
 .row .tm{font-weight:600;font-size:17px}
 .row .ad{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -272,6 +280,14 @@ function periodText(es){
   return MON[a.getMonth()]+' '+a.getDate()+' – '+MON[b.getMonth()]+' '+b.getDate();
 }
 
+/* week view: Sunday–Saturday, weekOff 0 = this week */
+let weekOff=0;
+function weekRange(off){
+  const t=new Date();t.setHours(0,0,0,0);const a=new Date(t);a.setDate(t.getDate()-t.getDay()+off*7);
+  const b=new Date(a);b.setDate(a.getDate()+6);
+  const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+  return{a:f(a),b:f(b),s:a,e:b};
+}
 function render(){
   const{es,R,O}=calc();
   $('tReg').textContent=fmtH(R).replace('시간','h');
@@ -280,11 +296,16 @@ function render(){
   $('hCo').textContent=S.co;$('hName').textContent=S.name||'⚙ 설정에서 이름을 입력하세요';
   $('hPeriod').textContent=periodText(es)||'새 타임시트';
   $('sampleNote').hidden=!S.sample;
+  const wr=weekRange(weekOff),wk=es.filter(x=>x.date>=wr.a&&x.date<=wr.b);
+  const wReg=wk.reduce((s,x)=>s+x.reg,0),wOt=wk.reduce((s,x)=>s+x.ot,0);
+  const nav=`<div class="wk"><button data-wk="prev" aria-label="이전 주">‹</button><div class="wkT">${MON[wr.s.getMonth()]} ${wr.s.getDate()} – ${MON[wr.e.getMonth()]} ${wr.e.getDate()}${weekOff===0?' · 이번 주':''}</div><button data-wk="next" aria-label="다음 주"${weekOff>=0?' disabled':''}>›</button></div>
+    <div class="wkS">정규 ${fmt(wReg)||'0분'} · 초과 ${fmt(wOt)||'0분'}${weekOff!==0?' <button class="wkNow" data-wk="now">이번 주로</button>':''}</div>`;
   if(!es.length){$('list').innerHTML='<div class="empty">아직 기록이 없어요.<br>아래 <b>+ 근무 추가</b>를 눌러 시작하세요.</div>'}
   else{
-    let h='',cur='';
-    for(const e of es){
-      if(e.date!==cur){cur=e.date;const d=pd(cur);const tot=es.filter(x=>x.date===cur).reduce((s,x)=>s+x.reg+x.ot,0);
+    let h=nav,cur='';
+    if(!wk.length)h+='<div class="empty small">이 주에는 기록이 없어요.</div>';
+    for(const e of wk){
+      if(e.date!==cur){cur=e.date;const d=pd(cur);const tot=wk.filter(x=>x.date===cur).reduce((s,x)=>s+x.reg+x.ot,0);
         h+=`<div class="day"><span>${['일','월','화','수','목','금','토'][d.getDay()]} · ${MON[d.getMonth()]} ${d.getDate()}</span><span>${fmt(tot)}</span></div>`}
       h+=e.hol?`<button class="row" data-id="${esc(e.id)}"><span class="tm">BC 공휴일</span><span class="ad">${esc(e.addr)}</span><span class="hr">—</span></button>`:`<button class="row" data-id="${esc(e.id)}"><span class="tm">${hm(e.start)} – ${hm(e.end)}</span><span class="ad">${esc(e.addr)||'주소 없음'}</span><span class="hr">${fmt(e.reg)||'0분'}${e.ot?`<i>+${fmt(e.ot)} 초과</i>`:''}</span></button>`;
     }
@@ -360,7 +381,10 @@ function openEntry(id){
 }
 $('chips').onclick=ev=>{const b=ev.target.closest('button');if(b)$('fAddr').value=b.dataset.a};
 $('fHol').onchange=holUI;$('fStart').onchange=showDur;$('fEnd').onchange=showDur;
-$('list').onclick=ev=>{const r=ev.target.closest('.row');if(r)openEntry(r.dataset.id)};
+$('list').onclick=ev=>{
+  const w=ev.target.closest('[data-wk]');
+  if(w){const k=w.dataset.wk;weekOff=k==='prev'?weekOff-1:k==='next'?Math.min(0,weekOff+1):0;render();return}
+  const r=ev.target.closest('.row');if(r)openEntry(r.dataset.id)};
 $('addBtn').onclick=()=>openEntry(null);
 
 /* start / end clock: remembers today's start on this phone; "지금 끝" opens the entry with start + now filled in */
