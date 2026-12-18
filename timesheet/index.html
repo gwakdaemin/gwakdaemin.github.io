@@ -29,6 +29,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 
 <style>
 header{background:var(--acc);color:#fff;padding:18px 0 64px}
+header{position:relative}
+header .ver{position:absolute;top:6px;right:12px;font-size:11px;opacity:.8;color:#fff;letter-spacing:.2px;pointer-events:none}
 header .wrap{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 header h1{font-size:32px;line-height:1.05;margin:4px 0 6px;font-weight:700}
 header p{margin:0;opacity:.85;font-size:15px}
@@ -42,7 +44,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.18-b3</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
