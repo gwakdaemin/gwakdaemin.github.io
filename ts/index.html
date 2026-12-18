@@ -134,6 +134,11 @@ dialog h2{margin:0 0 14px;font-size:20px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
 label input,label select{display:block;width:100%;margin-top:4px;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+dialog form{overflow-x:hidden}
+dialog label{min-width:0;display:block}
+dialog input,dialog select{min-width:0;max-width:100%;width:100%;-webkit-appearance:none;appearance:none}
+dialog input[type=date]{display:block;text-align:left;font-family:inherit}
+#fHol{width:22px;min-height:22px;-webkit-appearance:checkbox;appearance:auto}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
 .chips .chl{flex-basis:100%;font-size:12px;color:var(--mute)}
 .chips button{min-height:36px;padding:0 12px;font-size:14px;font-weight:500;background:var(--accbg);color:var(--acc);border-radius:999px}
@@ -335,7 +340,7 @@ function openEntry(id){
     const last=[...S.entries].sort((a,b)=>(a.date+a.end).localeCompare(b.date+b.end)).pop();
     const t=todayStr();
     const same=last&&last.date===t;
-    $('fDate').value=t;$('fStart').dataset.v=same?last.end:'07:00';$('fEnd').dataset.v='';$('fAddr').value=same?last.addr:'';
+    $('fDate').value='';$('fStart').dataset.v=same?last.end:'07:00';$('fEnd').dataset.v='';$('fAddr').value=same?last.addr:'';
   }
   setOpts('fStart');setOpts('fEnd');
   const al=addrList();
