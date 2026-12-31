@@ -53,8 +53,7 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{if
 <style>
 .askbtn{margin-top:8px;font:inherit;font-size:12.5px;color:var(--acc);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer}
 #askfab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;font:inherit;font-size:14px;font-weight:700;color:var(--card);background:var(--acc);border:0;border-radius:999px;padding:11px 16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#askdlg{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:85vh;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);padding:16px;font-family:var(--sans)}
-#askdlg::backdrop{background:rgba(0,0,0,.45)}
+#askdlg{box-sizing:border-box;position:fixed;left:0;right:0;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));margin:0 auto;z-index:7;width:min(600px,calc(100% - 16px));max-height:60vh;overflow:auto;border:2px solid var(--acc);border-radius:10px;background:var(--card);color:var(--fg);padding:12px;font-family:var(--sans);box-shadow:0 4px 18px rgba(0,0,0,.3)}
 #askdlg h2{margin:0 0 8px;padding:0;border:0;font-size:1.05rem}
 #askdlg textarea{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);resize:vertical}
 .askctx{font-size:13px;color:var(--mut);margin:0 0 8px}
@@ -67,10 +66,10 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{if
 <dialog id="askdlg" aria-labelledby="askh">
 <h2 id="askh">ChatGPT에 물어보기</h2>
 <p class="askctx"><span id="askctx"></span><button type="button" id="askdrop">조항 빼기</button></p>
-<textarea id="askq" rows="3" placeholder="예: 주방 싱크 트랩 암은 최대 몇 피트야?" aria-label="질문"></textarea>
-<p class="askctx" id="askmsg">누르면 질문이 복사되고 ChatGPT가 열립니다. 입력창이 비어 있으면 붙여넣기 하세요. AI 답은 틀릴 수 있으니 원문 코드로 확인하세요.</p>
+<textarea id="askq" rows="2" placeholder="예: 주방 싱크 트랩 암은 최대 몇 피트야?" aria-label="질문"></textarea>
+<p class="askctx" id="askmsg">입력창이 비어 있으면 붙여넣기 하세요. AI 답은 원문으로 확인하세요.</p>
 <textarea id="askcopy" rows="5" readonly hidden aria-label="복사할 내용"></textarea>
-<div class="askrow"><a id="askgo" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button type="button" id="askclose">닫기</button></div>
+<div class="askrow"><a id="askgo" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button type="button" id="askclose">접기</button></div>
 </dialog>
 <script>
 (()=>{
@@ -84,10 +83,12 @@ if(art){const sec=art.closest('section').querySelector('h2').textContent;let bod
 p+='\n\n참고 자료 (NPC 2020을 비공식으로 요약한 학습 노트입니다. 틀린 부분이 보이면 알려 주세요) - '+sec+':\n'+body}return p};
 const update=()=>{const u='https://chatgpt.com/?q='+encodeURIComponent(prompt());go.href=u.length<6000?u:'https://chatgpt.com/'};
 const show=a=>{art=a;const h=a&&a.querySelector('h3');$('askctx').textContent=a?'함께 보낼 조항: '+[...h.children].map(x=>x.textContent.trim()).join(' '):'조항 없이 질문합니다. 조항 아래의 버튼을 누르면 그 내용이 함께 갑니다.';
-$('askdrop').hidden=!a;msg.textContent=help;copy.hidden=true;update();dlg.showModal();qq.focus()};
+$('askdrop').hidden=!a;msg.textContent=help;copy.hidden=true;update();if(!dlg.open)dlg.show();$('askfab').hidden=true;fit();qq.focus({preventScroll:true})};
+const fit=()=>{document.body.style.paddingBottom=dlg.open?dlg.offsetHeight+16+'px':''};
+new ResizeObserver(fit).observe(dlg);
 document.querySelectorAll('.it').forEach(a=>{const b=document.createElement('button');b.type='button';b.className='askbtn';b.textContent='이 조항 물어보기';b.addEventListener('click',()=>show(a));a.appendChild(b)});
 $('askfab').addEventListener('click',()=>show(null));
-$('askclose').addEventListener('click',()=>dlg.close());
+$('askclose').addEventListener('click',()=>{dlg.close();$('askfab').hidden=false;fit()});
 $('askdrop').addEventListener('click',()=>{art=null;$('askctx').textContent='조항 없이 질문합니다.';$('askdrop').hidden=true;update()});
 qq.addEventListener('input',update);
 go.addEventListener('click',e=>{if(!qq.value.trim()){e.preventDefault();msg.textContent='먼저 질문을 적어 주세요.';qq.focus();return}
