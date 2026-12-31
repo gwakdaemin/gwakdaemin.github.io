@@ -34,7 +34,7 @@ figure{margin:10px 0 4px}svg{display:block;width:100%;max-width:420px;height:aut
 .cap{font-size:12.5px;color:var(--mut);margin:4px 0}
 .diff{margin:8px 0 0;padding:7px 10px;border:1px solid currentColor;border-radius:6px;font-size:13.5px}
 .diff.bc,.tag.bc{color:var(--bc)}.diff.van,.tag.van{color:var(--van)}
-#none{color:var(--mut)}footer{color:var(--mut);font-size:12.5px;margin-top:28px;padding-block:14px 40px;border-top:1px solid var(--line)}
+#none{color:var(--mut)}footer{color:var(--mut);font-size:12.5px;margin-top:28px;padding-block:14px 84px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -49,6 +49,51 @@ document.querySelectorAll('section').forEach(s=>{const h=s.querySelector('h2').t
 s.querySelectorAll('.it').forEach(a=>{const x=h+' '+a.textContent.toLowerCase();const ok=k.every(w=>x.includes(w));a.hidden=!ok;if(ok)m++});s.hidden=!m;n+=m});
 none.hidden=n>0});
 document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{if(q.value){q.value='';q.dispatchEvent(new Event('input'))}}));
+</script>
+<style>
+.askbtn{margin-top:8px;font:inherit;font-size:12.5px;color:var(--acc);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer}
+#askfab{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;font:inherit;font-size:14px;font-weight:700;color:var(--card);background:var(--acc);border:0;border-radius:999px;padding:11px 16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#askdlg{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:85vh;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);padding:16px;font-family:var(--sans)}
+#askdlg::backdrop{background:rgba(0,0,0,.45)}
+#askdlg h2{margin:0 0 8px;padding:0;border:0;font-size:1.05rem}
+#askdlg textarea{box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);resize:vertical}
+.askctx{font-size:13px;color:var(--mut);margin:0 0 8px}
+.askrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.askrow a,.askrow button,#askdrop{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:8px 14px;background:var(--card);color:var(--fg);cursor:pointer;text-decoration:none}
+.askrow a{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:700}
+#askdrop{font-size:12px;padding:2px 8px;margin-left:6px}
+</style>
+<button type="button" id="askfab">ChatGPT에 물어보기</button>
+<dialog id="askdlg" aria-labelledby="askh">
+<h2 id="askh">ChatGPT에 물어보기</h2>
+<p class="askctx"><span id="askctx"></span><button type="button" id="askdrop">조항 빼기</button></p>
+<textarea id="askq" rows="3" placeholder="예: 주방 싱크 트랩 암은 최대 몇 피트야?" aria-label="질문"></textarea>
+<p class="askctx" id="askmsg">누르면 질문이 복사되고 ChatGPT가 열립니다. 입력창이 비어 있으면 붙여넣기 하세요. AI 답은 틀릴 수 있으니 원문 코드로 확인하세요.</p>
+<textarea id="askcopy" rows="5" readonly hidden aria-label="복사할 내용"></textarea>
+<div class="askrow"><a id="askgo" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT 열기</a><button type="button" id="askclose">닫기</button></div>
+</dialog>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),dlg=$('askdlg'),qq=$('askq'),go=$('askgo'),msg=$('askmsg'),copy=$('askcopy'),help=msg.textContent;
+let art=null;
+const clean=el=>{const c=el.cloneNode(true);c.querySelectorAll('svg,.askbtn').forEach(x=>x.remove());
+const box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;width:700px';box.appendChild(c);document.body.appendChild(box);
+c.hidden=false;const s=c.innerText.replace(/\n{3,}/g,'\n\n').trim();box.remove();return s};
+const prompt=()=>{let p='나는 캐나다 BC에서 일하는 배관공입니다. 아래 질문에 한국어로 답해 주세요. 배관 용어는 영어를 함께 적고, 근거가 되는 코드 조항 번호를 알려 주세요. 확실하지 않으면 확실하지 않다고 말해 주세요. 기준: National Plumbing Code of Canada 2020, BC Plumbing Code 2024 (City of Vancouver는 VBBL 2025).\n\n질문: '+qq.value.trim();
+if(art){const sec=art.closest('section').querySelector('h2').textContent;let body=clean(art);if(body.length>8000)body=body.slice(0,8000)+'\n(이하 생략)';
+p+='\n\n참고 자료 (NPC 2020을 비공식으로 요약한 학습 노트입니다. 틀린 부분이 보이면 알려 주세요) - '+sec+':\n'+body}return p};
+const update=()=>{const u='https://chatgpt.com/?q='+encodeURIComponent(prompt());go.href=u.length<6000?u:'https://chatgpt.com/'};
+const show=a=>{art=a;const h=a&&a.querySelector('h3');$('askctx').textContent=a?'함께 보낼 조항: '+[...h.children].map(x=>x.textContent.trim()).join(' '):'조항 없이 질문합니다. 조항 아래의 버튼을 누르면 그 내용이 함께 갑니다.';
+$('askdrop').hidden=!a;msg.textContent=help;copy.hidden=true;update();dlg.showModal();qq.focus()};
+document.querySelectorAll('.it').forEach(a=>{const b=document.createElement('button');b.type='button';b.className='askbtn';b.textContent='이 조항 물어보기';b.addEventListener('click',()=>show(a));a.appendChild(b)});
+$('askfab').addEventListener('click',()=>show(null));
+$('askclose').addEventListener('click',()=>dlg.close());
+$('askdrop').addEventListener('click',()=>{art=null;$('askctx').textContent='조항 없이 질문합니다.';$('askdrop').hidden=true;update()});
+qq.addEventListener('input',update);
+go.addEventListener('click',e=>{if(!qq.value.trim()){e.preventDefault();msg.textContent='먼저 질문을 적어 주세요.';qq.focus();return}
+update();const p=prompt(),fail=()=>{copy.value=p;copy.hidden=false;copy.select();msg.textContent='자동 복사가 안 됐습니다. 아래 내용을 직접 복사해 붙여넣으세요.'};
+try{navigator.clipboard.writeText(p).then(()=>{msg.textContent='복사했습니다. ChatGPT 입력창이 비어 있으면 붙여넣기 하세요.'},fail)}catch(_){fail()}});
+})();
 </script>
 </body>
 </html>
