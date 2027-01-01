@@ -45,7 +45,7 @@ header .hb{display:flex;gap:8px;flex:none}header #instBtn{background:#fff;color:
 .tabs button{flex:1;background:none;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--accbg);color:var(--acc)}
 </style>
-<header><span class="ver" id="ver">v2026.12.19-b13</span><div class="wrap">
+<header><span class="ver" id="ver">v2026.12.19-b14</span><div class="wrap">
   <div><p id="hCo">Promised Plumbing</p><h1 id="hPeriod">타임시트</h1><p id="hName"></p></div>
   <div class="hb"><button id="instBtn" hidden>앱 설치</button><button id="setBtn" aria-label="설정">설정</button></div>
 </div></header>
@@ -505,6 +505,11 @@ $('if').onsubmit=ev=>{
   const have=new Set(S.entries.map(key));
   for(const x of ok){if(have.has(key(x)))continue;S.entries.push({id:uid(),date:x.date,start:x.start,end:x.end,addr:x.addr,...(x.hol?{hol:true}:{})});
     if(x.addr&&!x.hol)S.addrs=[x.addr,...(S.addrs||[]).filter(a=>a!==x.addr)].slice(0,30)}
+  /* jump the week view to the week of the latest imported day so the list shows up */
+  const last=ok.map(x=>x.date).sort().pop();
+  if(last){const[y,m,d]=last.split('-').map(Number);const L=new Date(y,m-1,d);
+    const sun=x=>{const c=new Date(x);c.setHours(0,0,0,0);c.setDate(c.getDate()-c.getDay());return c};
+    weekOff=Math.min(0,Math.round((sun(L)-sun(new Date()))/(7*864e5)))}
   save();render();$('idlg').close();
 };
 
